@@ -88,19 +88,19 @@ in
   ];
   # boot.extraModulePackages = with config.boot.kernelPackages; [ r8125 ];
   boot.loader.systemd-boot.consoleMode = "max";
-  boot.initrd.systemd.enable = true;
+  # boot.initrd.systemd.enable = true;
   boot.supportedFilesystems = [ "ntfs" ];
   boot.extraModprobeConfig = ''
     softdep nvidia pre: vfio vfio_pci
     options snd-hda-intel model=alc4080
     options snd-usb-audio model=alc4080
-    options nvidia NVreg_UsePageAttributeTable=1 NVreg_RegistryDwords=RMUseSwI2c=0x01;RMI2cSpeed=100
+    options nvidia NVreg_UsePageAttributeTable=1 NVreg_RegistryDwords=RMUseSwI2c=0x01;RMI2cSpeed=100;RMFullRGBRangeOverride=2
     options nvidia_drm modeset=1
   '';
 
   # Silent Boot
   boot.consoleLogLevel = 3;
-  boot.initrd.verbose = false;
+  # boot.initrd.verbose = false;
   boot.kernelParams = [
     "nvidia_drm.modeset=1"
     "nvidia_drm.fbdev=1"
@@ -132,6 +132,13 @@ in
     earlySetup = true;
   };
 
+  boot.loader.systemd-boot.extraInstallCommands = ''
+    install -Dm644 ${pkgs.systemd-boot-cachyos-signed}/systemd-bootx64.efi.signed \
+      ${lib.escapeShellArg config.boot.loader.efi.efiSysMountPoint}/EFI/cachyos-eac/systemd-bootx64.efi
+  '';
+  chaotic.cachyos-eac.enable = true;
+  specialisation.eac.configuration.boot.kernelPackages = lib.mkForce pkgs.linuxPackages_cachyos-eac-bin;
+
   nixpkgs.config.nvidia.acceptLicense = true;
   services.xserver.videoDrivers = [ "nvidia" ];
 
@@ -145,6 +152,7 @@ in
     # GBM_BACKENDS_PATH = "/run/opengl-driver/lib/gbm";
     __GL_THREADED_OPTIMIZATION = "1";
     __GL_SHADER_CACHE = "1";
+    __GL_SHADER_DISK_CACHE_SIZE = "12000000000";
     WLR_BACKEND = "vulkan";
     XDG_SESSION_TYPE = "wayland";
     CLUTTER_BACKEND = "wayland";
@@ -170,6 +178,7 @@ in
     alsa-utils
     alsa-tools
     alsa-plugins
+    nvidia-container-toolkit
   ];
 
   hardware.uinput.enable = true;
@@ -229,7 +238,10 @@ in
       # };
     };
   };
-  hardware.nvidia-container-toolkit.enable = true;
+  hardware.nvidia-container-toolkit = {
+    enable = true;
+    mount-nvidia-executables = true;
+  };
 
   fileSystems."/" =
     {

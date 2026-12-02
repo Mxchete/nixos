@@ -147,7 +147,7 @@ in
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = true;
+    # jack.enable = true;
   };
 
   programs.obs-studio = {
@@ -250,11 +250,18 @@ in
     podman = {
       enable = true;
       # Create a `docker` alias for podman, to use it as a drop-in replacement
-      dockerCompat = true;
+      dockerCompat = false;
       # Required for containers under podman-compose to be able to talk to each other.
       defaultNetwork.settings.dns_enabled = true;
     };
-    # docker.enable = true;
+    docker.enable = true;
+    docker.daemon.settings = {
+      features.cdi = true;
+      cdi-spec-dirs = [ "/etc/cdi" "/var/run/cdi" ];
+      runtimes.nvidia = {
+        path = "${pkgs.nvidia-container-toolkit}/bin/nvidia-container-runtime";
+      };
+    };
   };
   programs.virt-manager.enable = true;
   virtualisation.waydroid.enable = true; # Broken, python version issue
@@ -305,7 +312,7 @@ in
     adw-gtk3
     ani-cli
     arrpc
-    better-control
+    # better-control
     bibata-cursors
     # bitwarden-desktop
     brasero
@@ -318,6 +325,7 @@ in
       withVencord = true;
     })
     distrobox
+    docker-compose
     (callPackage ./packages/drv { })
     fastfetch
     fetch
@@ -349,7 +357,7 @@ in
     libimobiledevice
     libnotify
     libreoffice
-    # limo # TODO: 10/18 fails to build rn 
+    limo # TODO: 10/18 fails to build rn 
     localsend
     # lutris
     # minecraft # Currently Broken ???
@@ -404,6 +412,7 @@ in
 
 
   # Services
+  systemd.services."user@".serviceConfig.Delegate = "memory pids cpu cpuset dmem io";
   services.orca.enable = lib.mkForce false;
   services.xserver.enable = true;
   services.flatpak.enable = true;

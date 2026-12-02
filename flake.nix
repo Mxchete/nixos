@@ -5,7 +5,7 @@
     nixpkgs.url = "https://flakehub.com/f/DeterminateSystems/nixpkgs-weekly/0.1";
     nvidiapkgs-nixos-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     # Chaotic ded
-    # chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
+    chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
     # Keep an eye on this flake to replace it
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     # nix-software-center.url = "github:snowfallorg/nix-software-center";
@@ -122,7 +122,7 @@
     , nixpkgs
     , nvidiapkgs-nixos-unstable
     , nix-cachyos-kernel
-      # , chaotic
+    , chaotic
     , lanzaboote
     , home-manager
     # , nix-colors
@@ -153,7 +153,7 @@
               # nix.settings.trusted-public-keys = [ "cache.garnix.io:CTFPyKSLcx5RMJKfLo5EEPUObbA78b0YQ2DTCJXqr9g=" ];
             })
             # mikuboot.nixosModules.default
-            # chaotic.nixosModules.default
+            chaotic.nixosModules.default
             nur.modules.nixos.default
             lanzaboote.nixosModules.lanzaboote
             ./modules/lanza.nix

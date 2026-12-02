@@ -3,13 +3,6 @@
 {
   # Makes kde better according to <github link>
   nixpkgs.overlays = lib.singleton (final: prev: {
-    # kde-rounded-corners = prev.kde-rounded-corners.overrideAttrs (old: {
-    #   version = "0.8.6-dirty";
-    #   src = old.src.override {
-    #     rev = "cf5f80f80772fc47302b1d1adaeb9bc22a2e8756";
-    #     hash = "sha256-Q9hO8XGeyztHLXB4rZzv/aV84xj2c/h2P/jKrb9bUUA=";
-    #   };
-    # });
     kdePackages = prev.kdePackages // {
       wallpaper-engine-plugin-new = prev.kdePackages.wallpaper-engine-plugin.overrideAttrs (old: {
         version = "0.5.4-unstable-2025-12-14-dirty";
@@ -17,7 +10,6 @@
           owner = "catsout";
           repo = "wallpaper-engine-kde-plugin";
           rev = "f1b86e1ca7982b5b9f47d21ac2cb5c2adfb45902";
-          # hash = "sha256-zEpELmuK+EvQ1HIWxCSAGyJAjmGgp0yqjtNuC2DTES8=";
           hash = "sha256-otdfGa63w1TfMhYFBauJvxV90OqLqJSEvWB2j0W0E5g=";
           fetchSubmodules = true;
         };
@@ -74,52 +66,10 @@
   });
   imports = [
     ../packages/wallpaper-engine-kde-plugin
-    ../packages/kara-git
   ];
   nixos.pkgs = {
     wallpaper-engine-kde-plugin.enable = true;
-    kara-git.enable = true;
   };
-  # nixpkgs.overlays = [
-  #   # Missing packages for KIO GDrive
-  #   (final: prev: {
-  #     kdePackages = prev.kdePackages // {
-  #       signon-plugin-oauth2 = final.kdePackages.callPackage ../packages/signon-plugin-oauth2 { };
-  #       signond = final.kdePackages.callPackage ../packages/signond {
-  #         inherit (final.kdePackages) signon-plugin-oauth2;
-  #       };
-  #       signon-ui = final.kdePackages.callPackage ../packages/signon-ui { };
-  #       wallpaper-engine-plugin = prev.kdePackages.wallpaper-engine-plugin.overrideAttrs (old: {
-  #         # version = "0.5.4-unstable-2025-06-29-dirty";
-  #         extraCmakeFlags = (old.extraCmakeFlags or []) ++ [ "-DCMAKE_BUILD_TYPE=Debug" ];
-  #         patches = (old.patches or []) ++ [ 
-  #           ./kde-patches/cmake_update.patch
-  #           ./kde-patches/wallpaper_engine.patch
-  #         ];
-  #         # installPhase = ''
-  #         #   runHook preInstall
-  #         #
-  #         #   ${old.installPhase or "cmake --install . --prefix=$out"}
-  #         #
-  #         #   if [ -f "${"$"}{PWD}/sceneviewer" ]; then
-  #         #     mkdir -p "$out/bin"
-  #         #     cp sceneviewer "$out/bin/"
-  #         #   fi
-  #         #
-  #         #   runHook postInstall
-  #         # '';
-  #       });
-  #     };
-  #     # kde-rounded-corners = prev.kde-rounded-corners.overrideAttrs (old: {
-  #     #   # version = "0.8.5-dirty";
-  #     #   # src = old.src.override {
-  #     #   #   rev = "806b6cde5ef2c1a03d3c1596168edf635d5d2132";
-  #     #   # #     hash = "sha256-00000000000000000000000000000000000000000000";
-  #     #   # };
-  #     #   patches = (old.patches or []) ++ [ ./kde-patches/rounded_corner_cmake.patch ];
-  #     # });
-  #   })
-  # ];
   services.desktopManager.plasma6.enable = true;
   services.desktopManager.plasma6.enableQt5Integration = true;
   services.displayManager.defaultSession = "plasma";
@@ -132,9 +82,26 @@
   environment.variables.GTK_IM_MODULE = lib.mkForce null;
   environment.variables.QT_IM_MODULE = lib.mkForce null;
   environment.systemPackages = with pkgs; [
+    (pkgs.kara.overrideAttrs (finalAttrs: prevAttrs: {
+      version = "64a843c";
+      src = pkgs.fetchFromGitHub {
+        owner = "dhruv8sh";
+        repo = "kara";
+        rev = "64a843c";
+        hash = "sha256-UZ3D4FtDuF4wT2EmnbioyHu19wVNYl0mQNZly5b4Mik=";
+      };
+    }))
     kdePackages.qtbase
     # Update rounded corners
-    kde-rounded-corners
+    (kde-rounded-corners.overrideAttrs (finalAttrs: prevAttrs: {
+      version = "0.11.0";
+      src = pkgs.fetchFromGitHub {
+        owner = "matinlotfali";
+        repo = "KDE-Rounded-Corners";
+        rev = "66d7ce91a4f26062bba91bc7274ba85b6211391f";
+        hash = "sha256-rdVXukBh7doyuZaFGVQghwKqkWGtuLOXxJgvZbZG0hQ=";
+      };
+    }))
     kdePackages.accounts-qt
     kdePackages.calendarsupport
     kdePackages.flatpak-kcm
@@ -143,6 +110,7 @@
     kdePackages.akonadi
     kdePackages.kaccounts-integration
     kdePackages.kaccounts-providers
+    kdePackages.kio
     kdePackages.kio-gdrive
     kdePackages.kio-fuse
     kdePackages.kio-extras

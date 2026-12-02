@@ -82,10 +82,10 @@ in
     hyprpolkitagent
     hyprlock
     hypridle
-    hyprland-qtutils
+    hyprland-guiutils
     hyprland-qt-support
     # hyprsysteminfo
-    ags
+    # ags
     wofi
     jq
     ibm-plex
