@@ -132,12 +132,12 @@ in
     earlySetup = true;
   };
 
-  boot.loader.systemd-boot.extraInstallCommands = ''
-    install -Dm644 ${pkgs.systemd-boot-cachyos-signed}/systemd-bootx64.efi.signed \
-      ${lib.escapeShellArg config.boot.loader.efi.efiSysMountPoint}/EFI/cachyos-eac/systemd-bootx64.efi
-  '';
-  chaotic.cachyos-eac.enable = true;
-  specialisation.eac.configuration.boot.kernelPackages = lib.mkForce pkgs.linuxPackages_cachyos-eac-bin;
+  # boot.loader.systemd-boot.extraInstallCommands = ''
+  #   install -Dm644 ${pkgs.systemd-boot-cachyos-signed}/systemd-bootx64.efi.signed \
+  #     ${lib.escapeShellArg config.boot.loader.efi.efiSysMountPoint}/EFI/cachyos-eac/systemd-bootx64.efi
+  # '';
+  # chaotic.cachyos-eac.enable = true;
+  # specialisation.eac.configuration.boot.kernelPackages = lib.mkForce pkgs.linuxPackages_cachyos-eac-bin;
 
   nixpkgs.config.nvidia.acceptLicense = true;
   services.xserver.videoDrivers = [ "nvidia" ];
