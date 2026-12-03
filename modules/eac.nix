@@ -16,9 +16,15 @@
 #     systemd rebuild
 #   * never touches Lanzaboote's files (EFI/systemd, EFI/BOOT, EFI/nixos, EFI/Linux)
 #   * never signs anything: the CachyOS signatures must stay exactly as shipped
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 let
+
+  temp-egs = import inputs.nvidiapkgs-nixos-unstable {
+    system = pkgs.stdenv.hostPlatform.system;
+    config.allowUnfree = true;
+  };
+
   esp = config.boot.loader.efi.efiSysMountPoint;
 
   # Provided by the Nyx overlay (chaotic.nixosModules.default).
@@ -78,8 +84,69 @@ let
       echo "Next boot goes to CachyOS EAC. Reboot when ready."
     '';
   };
+
+  # sbctl expects DER certificates in keys/custom/db for `enroll-keys --custom`;
+  # CachyOS ships the CA as PEM.
+  cachyosEacCa = pkgs.runCommand "cachyos-eac-ca.der"
+    { nativeBuildInputs = [ pkgs.openssl ]; }
+    ''
+      openssl x509 -in ${pkgs.systemd-boot-cachyos-signed.certificate} -outform DER -out $out
+    '';
+
+  # Epic's service binary is a generic-Linux ELF; it runs through nix-ld.
+  eacServiceLibs = with pkgs; [ systemd stdenv.cc.cc.lib ];
 in
 {
+  systemd.tmpfiles.rules = [
+    # Stage the CachyOS EAC CA where `sbctl enroll-keys --custom` picks it up
+    # (sbctl skips symlinks, hence a copy).
+    "d /var/lib/sbctl 0700 root root -"
+    "d /var/lib/sbctl/keys 0700 root root -"
+    "d /var/lib/sbctl/keys/custom/db 0700 root root -"
+    "C+ /var/lib/sbctl/keys/custom/db/cachyos-eac-ca.der - - - - ${cachyosEacCa}"
+
+    # Epic's installer copies its self-updating service binary here...
+    "d /usr/local/bin 0755 root root -"
+    # ...and writes its units plus a sockets.target drop-in here, failing if the
+    # directory is missing. NixOS ignores /usr/lib/systemd/system; the units
+    # below are the ones that actually run.
+    "d /usr/lib/systemd/system/sockets.target.d 0755 root root -"
+  ];
+
+  security.polkit.enablePkexecWrapper = true;
+
+  programs.nix-ld = {
+    enable = true;
+    libraries = eacServiceLibs;
+  };
+
+  systemd.sockets.easyanticheat_eos = {
+    description = "Easy Anti-Cheat (Epic Online Services) - starts the anti-cheat service when a protected game launches";
+    documentation = [ "https://easy.ac" ];
+    wantedBy = [ "sockets.target" ];
+    socketConfig.ListenSequentialPacket = "@easyanticheat_eos";
+  };
+  systemd.services.easyanticheat_eos = {
+    description = "Easy Anti-Cheat (Epic Online Services)";
+    documentation = [ "https://easy.ac" ];
+    requires = [ "easyanticheat_eos.socket" ];
+    startLimitIntervalSec = 10;
+    startLimitBurst = 20;
+    unitConfig.ConditionPathExists = "/usr/local/bin/easyanticheat_eos";
+    environment = {
+      EAC_MODE_SERVICE = "1";
+      NIX_LD = "/run/current-system/sw/share/nix-ld/lib/ld.so";
+      NIX_LD_LIBRARY_PATH = lib.makeLibraryPath eacServiceLibs;
+    };
+    serviceConfig = {
+      ExecStart = "/usr/local/bin/easyanticheat_eos";
+      Type = "notify";
+      NotifyAccess = "main";
+      NonBlocking = true;
+      TimeoutStartSec = 10;
+    };
+  };
+
   specialisation.eac.configuration = {
     # Must be used as shipped: the signature on the bzImage is the whole point.
     boot.kernelPackages = lib.mkForce pkgs.linuxPackages_cachyos-eac-bin;
@@ -98,7 +165,10 @@ in
 
     # The signed kernel refuses unsigned out-of-tree modules. If you use NVIDIA, use the
     # signed-module setup from the Nyx README here instead of your usual driver config.
+    hardware.nvidia.branch = "stable";
+    hardware.nvidia.open = true;
+    # hardware.nvidia.package = lib.mkForce config.boot.kernelPackages.nvidiaPackages.stable;
   };
 
-  environment.systemPackages = [ eacInstall eacBoot ];
+  environment.systemPackages = [ eacInstall eacBoot temp-egs.pkgs.epic-games-launcher ];
 }

@@ -42,8 +42,10 @@ in
     # extraConfig = "DeviceTimeout=10";
   };
   # boot.kernelPackages = pkgs.linuxPackages_cachyos-gcc.cachyOverride { mArch = "ZEN4"; };
+  # boot.kernelPackages =
+  #   pkgs.linuxPackages_cachyos.cachyOverride
+  #     { cachyVars = pkgs.linuxPackages_cachyos.kernel.cachyConfig.cachyVars // { "_processor_opt" = "ZEN4"; }; };
   # boot.kernelPackages = pkgs.linuxPackages_latest;
-  # boot.kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-latest;
   boot.kernel.sysctl = {
     "vm.swappiness" = 10;
   };
@@ -79,7 +81,7 @@ in
     "rivatv"
     "vga16fb"
   ];
-  boot.extraModulePackages = [ (nvidiapkgs-nixos-unstable.linuxPackagesFor config.boot.kernelPackages.kernel).nvidiaPackages.latest ];
+  # boot.extraModulePackages = [ (nvidiapkgs-nixos-unstable.linuxPackagesFor config.boot.kernelPackages.kernel).nvidiaPackages.latest ];
   # boot.extraModulePackages = [ config.boot.kernelPackages.nvidiaPackages.latest ];
   # define LUKS device
   boot.initrd.luks.devices."cryptroot".device = "/dev/disk/by-label/cryptlvm";
@@ -205,6 +207,7 @@ in
       ];
     };
     nvidia = {
+      branch = "stable";
       modesetting.enable = true;
       powerManagement.enable = true;
       forceFullCompositionPipeline = true;
@@ -212,8 +215,16 @@ in
       nvidiaPersistenced = true;
       # powerManagement.finegrained = true;
       open = true;
+      package = config.boot.kernelPackages.nvidiaPackages.mkDriver {
+        version = "620.85.02";
+        sha256_64bit = "sha256-fk2KHmkMo9S5vVZQ0ZRQuGTvlw600Kizp038uEOV5TQ=";
+        sha256_aarch64 = "sha256-h30YwEDEoCJG7wpY3zQ9xgajWTrbn8NCvEnm/Tb4vfI=";
+        openSha256 = "sha256-pMAfJikevW482raBJdRBfqMwP9tJemA2znTVJRumPCo=";
+        settingsSha256 = "sha256-FNI2CPrH4Bwde4lHH4jiR8veuZLkz9mzJqnYfRRkMws=";
+        persistencedSha256 = "sha256-VpnStvOPKS7teaUY3enObBuDSaS4F1p71ZyXBV8T8as=";
+      };
       # Add patch until next driver release
-      package = (nvidiapkgs-nixos-unstable.linuxPackagesFor config.boot.kernelPackages.kernel).nvidiaPackages.latest;
+      # package = (nvidiapkgs-nixos-unstable.linuxPackagesFor config.boot.kernelPackages.kernel).nvidiaPackages.latest;
       # package = config.boot.kernelPackages.nvidiaPackages.latest;
       # package = config.boot.kernelPackages.nvidiaPackages.latest // {
       #   open = config.boot.kernelPackages.nvidiaPackages.latest.open.overrideAttrs (old: {
