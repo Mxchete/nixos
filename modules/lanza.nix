@@ -19,7 +19,12 @@ let
     text = let
       luksDevice01 = "cryptlvm";
     in ''
-      sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=0+7 /dev/disk/by-label/${luksDevice01}
+      #!${pkgs.runtimeShell}
+      # luksCryptenroller      reset: wipe ALL tpm2 slots, enroll one for the boot chain you're in now
+      # luksCryptenroller add  keep existing slots, add one for the boot chain you're in now
+      wipe=--wipe-slot=tpm2
+      [ "''${1:-}" = add ] && wipe=
+      sudo systemd-cryptenroll $wipe --tpm2-device=auto --tpm2-pcrs=0+7 /dev/disk/by-label/${luksDevice01}
     '';
   };
 in

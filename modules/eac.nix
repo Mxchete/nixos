@@ -27,17 +27,21 @@ let
 
   esp = config.boot.loader.efi.efiSysMountPoint;
 
+  # true: eac-install makes the EAC entry the default (loader.conf `default` + firmware boot
+  # order, so the CachyOS-signed loader runs first). false: undo the loader.conf half.
+  makeDefault = true;
+
   # Provided by the Nyx overlay (chaotic.nixosModules.default).
   signedLoader = "${pkgs.systemd-boot-cachyos-signed}/systemd-bootx64.efi.signed";
 
   eacInstall = pkgs.writeShellApplication {
     name = "eac-install";
-    runtimeInputs = with pkgs; [ coreutils util-linux efibootmgr gnugrep config.nix.package ];
+    runtimeInputs = with pkgs; [ coreutils util-linux efibootmgr gnugrep gawk gnused config.nix.package ];
     text = ''
       esp=${esp}
       # Reads the newest generation's specialisation at runtime, so this script never
       # references the specialisation's store paths (no evaluation cycle).
-      spec=/nix/var/nix/profiles/system/specialisation/eac
+      spec="''${1:-/nix/var/nix/profiles/system}/specialisation/eac"
       dest="$esp/EFI/cachyos-eac"
 
       [ -d "$spec" ] || { echo "no 'eac' specialisation in the newest generation; rebuild first" >&2; exit 1; }
@@ -69,6 +73,27 @@ let
           --label "CachyOS EAC" --loader '\EFI\cachyos-eac\systemd-bootx64.efi'
       fi
 
+      ${lib.optionalString makeDefault ''
+        # EAC as the default needs both halves: the firmware must try the CachyOS-signed
+        # loader first, and loader.conf (shared with Lanzaboote's loader) must select the EAC
+        # entry. Lanzaboote's hook runs before this, so a rewritten loader.conf is re-patched.
+        conf="$esp/loader/loader.conf"
+        touch "$conf"
+        sed -i '/^default[[:space:]]/d' "$conf"
+        if [ -s "$conf" ] && [ -n "$(tail -c1 "$conf")" ]; then echo >> "$conf"; fi
+        echo "default cachyos-eac.conf" >> "$conf"
+
+        num=$(efibootmgr | awk '/CachyOS EAC/ { print substr($1, 5, 4) }')
+        order=$(efibootmgr | awk '/^BootOrder:/ { print $2 }')
+        if [ "''${order%%,*}" != "$num" ]; then
+          rest=$(printf '%s' "$order" | tr ',' '\n' | grep -vx "$num" | paste -sd, - || true)
+          efibootmgr --bootorder "$num''${rest:+,$rest}" > /dev/null
+        fi
+      ''}
+      ${lib.optionalString (!makeDefault) ''
+        sed -i '/^default[[:space:]]\+cachyos-eac\.conf/d' "$esp/loader/loader.conf" 2>/dev/null || true
+      ''}
+
       echo "Installed. Next: sudo eac-boot && reboot"
     '';
   };
@@ -84,6 +109,15 @@ let
       echo "Next boot goes to CachyOS EAC. Reboot when ready."
     '';
   };
+
+  # Lanzaboote's install hook first, then eac-install for the same generation. An eac-install
+  # failure only warns: it must never make `nixos-rebuild` or the Lanzaboote install fail.
+  installBootLoaderWithEac = pkgs.writeShellScript "install-boot-loader-with-eac" ''
+    set -eu
+    ${config.boot.loader.external.installHook} "$@"
+    ${eacInstall}/bin/eac-install "$@" \
+      || echo "warning: eac-install failed; the EAC boot entry was not updated" >&2
+  '';
 
   # sbctl expects DER certificates in keys/custom/db for `enroll-keys --custom`;
   # CachyOS ships the CA as PEM.
@@ -146,6 +180,18 @@ in
       TimeoutStartSec = 10;
     };
   };
+
+  # Assumes Lanzaboote registers itself through boot.loader.external (that is what the wrapper
+  # reads). If this assertion fires, it doesn't, and the wrapper below must not be used.
+  assertions = [{
+    assertion = config.boot.loader.external.enable;
+    message = "eac.nix: automatic EAC entry updates need Lanzaboote to use boot.loader.external";
+  }];
+ 
+  # Runs on `nixos-rebuild boot` and `switch` (not `test`). Replaces the final install step
+  # only; Lanzaboote's own hook still runs, first.
+  system.build.installBootLoader =
+    lib.mkIf config.boot.loader.external.enable (lib.mkForce installBootLoaderWithEac);
 
   specialisation.eac.configuration = {
     # Must be used as shipped: the signature on the bzImage is the whole point.
