@@ -116,6 +116,10 @@
     nix-doom-emacs.url = "github:nix-community/nix-doom-emacs";
     jovian.url = "github:Jovian-Experiments/Jovian-NixOS";
     nixvim.url = "github:nix-community/nixvim";
+    pulsar-mouse-linux = {
+        url = "https://flakehub.com/f/packerlschupfer/pulsar-mouse-linux/*.tar.gz";
+        inputs.nixpkgs.follows = "nixpkgs";
+      };
   };
   outputs =
     { self

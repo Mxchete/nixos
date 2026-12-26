@@ -60,6 +60,7 @@ in
     ];
 
   nixpkgs.overlays = [
+    inputs.pulsar-mouse-linux.overlays.default
     (final: prev: {
       jdk8 = final.openjdk8-bootstrap;
     })
@@ -383,6 +384,7 @@ in
     poppler-utils
     prismlauncher
     protonup-qt
+    pulsar-mouse-linux
     python313
     qemu
     r2modman
@@ -416,6 +418,7 @@ in
   services.orca.enable = lib.mkForce false;
   services.xserver.enable = true;
   services.flatpak.enable = true;
+  services.udev.packages = [ pkgs.pulsar-mouse-linux ];
   services.sunshine = {
     enable = true;
     autoStart = true;

@@ -919,6 +919,25 @@
         "type": "github"
       }
     },
+    "pulsar-mouse-linux": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797528918,
+        "narHash": "sha256-Ap/PyYDOFYzVY4uQUTYui22wzbzDtu+MCKJN1WG7OXo=",
+        "rev": "f27e4003c376609116428426a71e0cb187821897",
+        "revCount": 358,
+        "type": "tarball",
+        "url": "https://api.flakehub.com/f/pinned/packerlschupfer/pulsar-mouse-linux/0.1.358%2Brev-f27e4003c376609116428426a71e0cb187821897/01a28513-55a3-7811-b0ce-a76ed509707b/source.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://flakehub.com/f/packerlschupfer/pulsar-mouse-linux/%2A.tar.gz"
+      }
+    },
     "revealjs": {
       "flake": false,
       "locked": {
@@ -950,6 +969,7 @@
         "nixvim": "nixvim",
         "nur": "nur",
         "nvidiapkgs-nixos-unstable": "nvidiapkgs-nixos-unstable",
+        "pulsar-mouse-linux": "pulsar-mouse-linux",
         "rust-overlay": "rust-overlay",
         "silentSDDM": "silentSDDM"
       }

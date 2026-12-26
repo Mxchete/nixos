@@ -122,6 +122,9 @@ in
     "rd.driver.blacklist=nouveau"
     "vt.global_cursor_default=0"
     "nvidia.NVreg_PreserveVideoMemoryAllocations=1"
+    "nvidia.NVreg_UsePageAttributeTable=1"
+    "nvidia.NVreg_RegistryDwords=\"RMUseSwI2c=0x01;RMI2cSpeed=100;RMFullRGBRangeOverride=2\""
+    "nvidia_modeset.opportunistic_flip_sync=0"
     "zswap.enabled=1" # enables zswap
     "zswap.compressor=lz4" # compression algorithm
     "zswap.max_pool_percent=20" # maximum percentage of RAM that zswap is allowed to use
@@ -167,6 +170,7 @@ in
   };
 
   environment.systemPackages = with pkgs; [
+    via
     linux-firmware
     sof-firmware
     vulkan-loader
@@ -184,6 +188,18 @@ in
   ];
 
   hardware.uinput.enable = true;
+  hardware.keyboard.qmk.enable = true;
+  services.udev.packages = with pkgs; [
+    qmk-udev-rules
+    vial
+    via
+  ];
+  services.udev.extraRules = ''
+    # Neo98 Wired Mode
+    KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="36b0", ATTRS{idProduct}=="314f", MODE="0660", GROUP="users", TAG+="uaccess"
+    # Neo98 2.4GHz Wireless Dongle
+    KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="36b0", ATTRS{idProduct}=="3002", MODE="0660", GROUP="users", TAG+="uaccess"
+  '';
   hardware = {
     graphics = {
       enable = true;
